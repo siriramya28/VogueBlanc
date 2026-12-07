@@ -1,0 +1,95 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  application:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-results
+          path: test-results/
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci-test-only
+          POSTGRES_DB: vogueblanc_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:db
+        env:
+          DATABASE_URL: postgresql://postgres:ci-test-only@localhost:5432/vogueblanc_test
+  image-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t vogueblanc-worker workers/image-processing
+      - run: docker run --rm vogueblanc-worker python -m py_compile worker.py
+
+  member-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.75.0
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: supabase start -x realtime,imgproxy,edge-runtime,logflare,vector,supavisor,studio,mailpit,postgres-meta > /tmp/supabase-start.log 2>&1
+      - name: Configure ephemeral local services
+        run: |
+          supabase status -o json > /tmp/supabase-status.json
+          node - <<'JS'
+          const fs = require('fs');
+          const s = JSON.parse(fs.readFileSync('/tmp/supabase-status.json', 'utf8'));
+          fs.appendFileSync(process.env.GITHUB_ENV, `NEXT_PUBLIC_SUPABASE_URL=${s.API_URL}\nNEXT_PUBLIC_SUPABASE_ANON_KEY=${s.ANON_KEY}\nSUPABASE_SERVICE_ROLE_KEY=${s.SERVICE_ROLE_KEY}\nVOGUEBLANC_MEMBER_TESTS=1\n`);
+          fs.writeFileSync('/tmp/worker.env', `SUPABASE_URL=${s.API_URL}\nSUPABASE_SERVICE_ROLE_KEY=${s.SERVICE_ROLE_KEY}\n`);
+          JS
+      - run: docker build -t vogueblanc-worker workers/image-processing
+      - run: docker run -d --name vogueblanc-worker --network host --env-file /tmp/worker.env vogueblanc-worker
+      - run: npm run test:e2e -- --project=desktop tests/e2e/member.spec.ts
+      - name: Diagnostics
+        if: failure()
+        run: |
+          cat /tmp/supabase-start.log
+          docker logs vogueblanc-worker
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: member-test-results
+          path: test-results/

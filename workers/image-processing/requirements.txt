@@ -1,0 +1,3 @@
+rembg[cpu]==2.0.69
+supabase==2.27.0
+Pillow==12.1.1
