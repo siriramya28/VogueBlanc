@@ -55,7 +55,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t vogueblanc-worker workers/image-processing
-      - run: docker run --rm vogueblanc-worker python -m py_compile worker.py
+      - run: docker run --rm vogueblanc-worker python test_worker.py
 
   member-integration:
     runs-on: ubuntu-latest

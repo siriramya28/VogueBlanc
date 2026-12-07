@@ -324,6 +324,7 @@ p {
   color: #6b6f5f;
 }
 .hero-image {
+  height: clamp(510px, 44vw, 650px);
   min-height: 570px;
   position: relative;
   overflow: hidden;

@@ -1,6 +1,6 @@
 FROM python:3.12-slim
 WORKDIR /app
-COPY requirements.txt worker.py ./
+COPY requirements.txt worker.py test_worker.py ./
 # Keep dependency installation and model caching in one layer, including on VFS-backed Docker.
 RUN useradd --create-home worker \
     && pip install --no-cache-dir -r requirements.txt \
