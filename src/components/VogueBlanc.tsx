@@ -297,14 +297,12 @@ export default function VogueBlanc() {
             .upload(path, pendingPublish.blob, { contentType: "image/png" })
         ).error,
       );
-      const { error } = await supabase
-        .from("lookbooks")
-        .insert({
-          user_id: user.id,
-          title: pendingPublish.title.trim() || "Untitled look",
-          handle,
-          image_path: path,
-        });
+      const { error } = await supabase.from("lookbooks").insert({
+        user_id: user.id,
+        title: pendingPublish.title.trim() || "Untitled look",
+        handle,
+        image_path: path,
+      });
       if (error) {
         await supabase.storage.from("lookbooks").remove([path]);
         throw error;
@@ -1219,16 +1217,14 @@ export default function VogueBlanc() {
                       .upload(path, file, { contentType: file.type })
                   ).error,
                 );
-                const { error } = await supabase
-                  .from("garments")
-                  .insert({
-                    id,
-                    user_id: user.id,
-                    name: String(form.get("name")).trim(),
-                    category: form.get("category"),
-                    color,
-                    object_path: path,
-                  });
+                const { error } = await supabase.from("garments").insert({
+                  id,
+                  user_id: user.id,
+                  name: String(form.get("name")).trim(),
+                  category: form.get("category"),
+                  color,
+                  object_path: path,
+                });
                 if (error) {
                   await supabase.storage.from("wardrobe").remove([path]);
                   throw error;
@@ -1251,7 +1247,7 @@ export default function VogueBlanc() {
             </label>
             <label>
               Category
-              <select name="category">
+              <select aria-label="Category" name="category">
                 {categories.map((c) => (
                   <option key={c}>{c}</option>
                 ))}
@@ -1314,6 +1310,7 @@ export default function VogueBlanc() {
             <label>
               Category
               <select
+                aria-label="Category"
                 value={editing.category}
                 onChange={(e) =>
                   setEditing({
@@ -1592,7 +1589,11 @@ function Admin({
           </label>
           <label>
             Category
-            <select name="category" defaultValue={edit?.category}>
+            <select
+              aria-label="Category"
+              name="category"
+              defaultValue={edit?.category}
+            >
               {["Runway", "Exhibition", "Pop-up"].map((c) => (
                 <option key={c}>{c}</option>
               ))}

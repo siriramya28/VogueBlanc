@@ -22,21 +22,19 @@ test("member lifecycle: signup, upload, cutout, save, RSVP, publish, privacy, ca
   const otherEmail = `other-${suffix}@example.com`;
   const eventId = randomUUID();
   let memberId: string | undefined, otherId: string | undefined;
-  const { error: eventError } = await admin
-    .from("events")
-    .insert({
-      id: eventId,
-      title: `Test runway ${suffix}`,
-      city: "Paris",
-      venue: "Integration hall",
-      category: "Runway",
-      starts_at: new Date(Date.now() + 86400000).toISOString(),
-      description: "Isolated automated test event.",
-      dress_code: "Tailoring",
-      capacity: 2,
-      published: true,
-      demo: false,
-    });
+  const { error: eventError } = await admin.from("events").insert({
+    id: eventId,
+    title: `Test runway ${suffix}`,
+    city: "Paris",
+    venue: "Integration hall",
+    category: "Runway",
+    starts_at: new Date(Date.now() + 86400000).toISOString(),
+    description: "Isolated automated test event.",
+    dress_code: "Tailoring",
+    capacity: 2,
+    published: true,
+    demo: false,
+  });
   expect(eventError).toBeNull();
   try {
     await page.goto("/");
