@@ -242,3 +242,9 @@ The PostgreSQL tests use a small compatibility schema for Supabase identity/stor
 | `npm ci` cannot write its cache | Use a writable cache, e.g. `npm ci --cache /tmp/vogueblanc-npm`. |
 
 See `docs/ARCHITECTURE.md` for the system boundaries and `docs/ROADMAP.md` for follow-up work.
+
+## 10. GitHub checks and branch protection
+
+The repository includes four CI jobs: `application`, `database`, `image-worker`, and `member-integration`. All must pass before treating a change as verified. The member job creates an isolated local Supabase backend; it does not need your production secrets.
+
+To enforce these checks on future contributions, the repository owner can open **Settings → Branches / Rulesets**, target `main`, and require these four status checks before merging. The connected coding integration can push code and run checks but does not have permission to change repository administration settings, so branch protection is not automatically enabled.
